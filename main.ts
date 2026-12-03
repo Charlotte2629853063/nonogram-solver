@@ -122,7 +122,7 @@ for(let c=0;c<L;c++){const hi=Math.min(c,L-n),ls=Math.max(0,c-n+1);if(hi>=ls)w1[
 for(let c=0;c<L;c++){let p1=w1[c];p1=p1<1e-12?1e-12:p1>1-1e-12?1-1e-12:p1;lo2[c]=Math.log(p1/(1-p1))-(u[c]-v[c])}
 return Z}
 // CDCL + BP-guided branching. Returns {g,work} or null.
-function CD(P,budget,bpI,bpR){
+function CD(P,budget,bpI,bpR,md=0){
 const{W,H,rows,cols}=P,N=W*H,CL=[rows,cols],LCn=[H,W],LL=[W,H];
 const as=new Int8Array(N),lv=new Int32Array(N),rs=new Array(N).fill(null),ac=new Float64Array(N),ph=new Int8Array(N).fill(1);
 const tr=[],tL=[];
@@ -248,7 +248,7 @@ continue}
 if(tr.length===N)return VF(P,as)?{g:as.slice(),work:wU()}:null;
 if(nR||cSR>=bpR)RBP();
 let best=-1,bS=-1;
-for(let c=0;c<N;c++){if(as[c])continue;const s=Math.abs(bl[c])+0.001*(ac[c]/(1+ac[c]));if(s>bS){bS=s;best=c}}
+for(let c=0;c<N;c++){if(as[c])continue;const ab=Math.abs(bl[c]),lg=Math.log10(1+ac[c]);const s=md===2?ac[c]*(0.3+ab/10)+ab:md===1?ab*(1+0.5*lg)+0.01*lg:ab+0.001*(ac[c]/(1+ac[c]));if(s>bS){bS=s;best=c}}
 tL[cL]=tr.length;cL++;
 enq(best,Math.abs(bl[best])>0.3?(bl[best]>0?1:2):ph[best],null)}}
 // probing-DFS backup
@@ -314,7 +314,7 @@ const pz=ids.map(id=>({id,P:parse(readFileSync(join(I,id,'puzzle.txt'),'utf8'))}
 pz.sort((a,b)=>a.P.W*a.P.H-b.P.W*b.P.H);
 const wS2=(id,P,g)=>{const r=[];for(let y=0;y<P.H;y++){let s='';for(let x=0;x<P.W;x++)s+=g[y*P.W+x]===1?'#':'.';r.push(s)}mkdirSync(join(O,id),{recursive:true});writeFileSync(join(O,id,'solution.txt'),r.join('\n')+'\n')};
 for(const{id,P}of pz)wS2(id,P,FB(P));
-const POOL=550000;
+const POOL=900000;
 let spent=0;
 const res=new Map();
 const att=(id,P,fn,b)=>{
@@ -325,6 +325,7 @@ b=Math.min(b,left);
 if(b<5000)return;
 const r=fn(P,b);spent+=r?r.work:b;
 if(r){res.set(id,r.g);wS2(id,P,r.g)}};
-for(const{id,P}of pz){if(Math.max(P.W,P.H)>120)continue;att(id,P,(p,b)=>CD(p,b,3,50),Math.max(P.W,P.H)>52?90000:140000)}
-for(const{id,P}of pz){if(res.has(id)||Math.max(P.W,P.H)>120)continue;const ul=pz.filter(q=>!res.has(q.id)).length;att(id,P,(p,b)=>CD(p,b,6,15),Math.max(40000,Math.floor((POOL-spent)/Math.max(1,ul))))}
-for(const{id,P}of pz){if(res.has(id)||Math.max(P.W,P.H)>120)continue;const ul=pz.filter(q=>!res.has(q.id)).length;att(id,P,(p,b)=>DFS(p,b,400),Math.max(30000,Math.floor((POOL-spent)/Math.max(1,ul))))}
+for(const{id,P}of pz){if(Math.max(P.W,P.H)>120)continue;att(id,P,(p,b)=>CD(p,b,3,50,0),Math.max(P.W,P.H)>52?130000:140000)}
+for(const{id,P}of pz){att(id,P,(p,b)=>CD(p,b,3,50,1),200000)}
+for(const{id,P}of pz){att(id,P,(p,b)=>CD(p,b,3,50,2),320000)}
+for(const{id,P}of pz){att(id,P,(p,b)=>DFS(p,b,400),120000)}
